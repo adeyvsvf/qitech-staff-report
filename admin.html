@@ -118,7 +118,7 @@
         let allData = [];
         let filteredData = [];
 
-        const API_URL = 'https://script.google.com/macros/s/AKfycby6Sf3LLJUG9chRCNPi0E5rqjM4HF5xQbPFHbNb54XeevMK1ugZmGyZydmQ8yjRL8szSA/exec';
+        const API_URL = 'https://script.google.com/macros/s/AKfycbz6sblqNht8jvoMPVv3hwuK_NFvuD5CuuqWdCGPe6Jy5mc9U1DKaCWaJlWH6aHYbwufkw/exec';
 
         // DOM elements
         const searchInput = document.getElementById('searchInput');
@@ -135,16 +135,46 @@
                 statusMessage.textContent = 'Loading data...';
                 statusMessage.className = 'mb-4 text-sm text-gray-500';
 
+                console.log('Fetching from:', API_URL);
                 const response = await fetch(API_URL);
 
+                console.log('Response status:', response.status);
+                console.log('Response ok:', response.ok);
+
                 if (!response.ok) {
-                    throw new Error('Failed to fetch data');
+                    throw new Error(`Failed to fetch data: ${response.status} ${response.statusText}`);
                 }
 
                 const data = await response.json();
+                console.log('Data received:', data);
+                console.log('Data type:', typeof data);
+                console.log('Is array:', Array.isArray(data));
+
+                // Handle different response formats
+                let dataArray;
+                if (Array.isArray(data)) {
+                    dataArray = data;
+                } else if (data && Array.isArray(data.data)) {
+                    dataArray = data.data;
+                } else if (data && Array.isArray(data.rows)) {
+                    dataArray = data.rows;
+                } else if (data && typeof data === 'object') {
+                    // If it's an object, try to extract array from common property names
+                    const possibleArrays = Object.values(data).filter(val => Array.isArray(val));
+                    if (possibleArrays.length > 0) {
+                        dataArray = possibleArrays[0];
+                    } else {
+                        console.error('Data structure:', JSON.stringify(data, null, 2));
+                        throw new Error('Could not find array in response. Check console for data structure.');
+                    }
+                } else {
+                    throw new Error('Invalid data format: expected an array or object containing an array');
+                }
+
+                console.log('Extracted array:', dataArray);
 
                 // Sort by timestamp (newest first)
-                allData = data.sort((a, b) => {
+                allData = dataArray.sort((a, b) => {
                     const dateA = new Date(a.Timestamp || a.timestamp);
                     const dateB = new Date(b.Timestamp || b.timestamp);
                     return dateB - dateA;
@@ -158,9 +188,9 @@
                 renderTable();
             } catch (error) {
                 console.error('Error fetching data:', error);
-                statusMessage.textContent = 'Error loading data. Please try again.';
+                statusMessage.textContent = `Error: ${error.message}`;
                 statusMessage.className = 'mb-4 text-sm text-red-600';
-                tableBody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-600">Failed to load data</td></tr>';
+                tableBody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-red-600">Failed to load data: ${error.message}</td></tr>`;
             }
         }
 
