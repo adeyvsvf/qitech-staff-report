@@ -173,6 +173,12 @@
 
                 console.log('Extracted array:', dataArray);
 
+                // Log first row to see field names
+                if (dataArray.length > 0) {
+                    console.log('First row fields:', Object.keys(dataArray[0]));
+                    console.log('First row data:', dataArray[0]);
+                }
+
                 // Sort by timestamp (newest first)
                 allData = dataArray.sort((a, b) => {
                     const dateA = new Date(a.Timestamp || a.timestamp);
@@ -203,7 +209,7 @@
             filteredData = allData.filter(row => {
                 // Search filter (name or location)
                 const name = (row.Name || row.name || '').toLowerCase();
-                const staffName = (row.StaffName || row.staffName || '').toLowerCase();
+                const staffName = (row['Staff name'] || row.StaffName || row.staffName || '').toLowerCase();
                 const location = (row.Location || row.location || '').toLowerCase();
                 const matchesSearch = !searchTerm ||
                     name.includes(searchTerm) ||
@@ -234,7 +240,7 @@
 
             tableBody.innerHTML = filteredData.map(row => {
                 const timestamp = row.Timestamp || row.timestamp || '';
-                const staffName = row.StaffName || row.staffName || '';
+                const staffName = row['Staff name'] || row.StaffName || row.staffName || '';
                 const name = row.Name || row.name || '';
                 const tier = row.Tier || row.tier || '';
                 const urgency = row.Urgency || row.urgency || '';
@@ -291,7 +297,7 @@
             filteredData.forEach(row => {
                 const values = [
                     row.Timestamp || row.timestamp || '',
-                    row.StaffName || row.staffName || '',
+                    row['Staff name'] || row.StaffName || row.staffName || '',
                     row.Name || row.name || '',
                     row.Tier || row.tier || '',
                     row.Urgency || row.urgency || '',
